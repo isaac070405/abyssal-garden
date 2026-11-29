@@ -1,0 +1,8 @@
+{
+  "lint": {
+    "include": ["source/"],
+    "rules": {
+      "exclude": ["no-unused-vars", "prefer-const", "no-empty", "no-node-globals"]
+    }
+  }
+}

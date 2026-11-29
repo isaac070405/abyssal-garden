@@ -2,6 +2,13 @@
 // WGSL sources
 // ============================================================================
 
+// water palette per habitat: SIG scene extinction, KD sunlight extinction, WCOL / PCOL in-scatter colour (water / zone),
+// KDZ KDF SZ the same inside a glow zone, A1 A2 AD ambient light, GL zone glow, SKY the water surface seen from below
+const PAL = [
+  { SIG: '.058,.0235,.0195', KD: '.056,.0245,.0170', WCOL: '.16,.58,.90', KDZ: '.034,.023,.018', PCOL: '.58,.66,.98', KDF: '.043,.045,.042', SZ: '.034,.026,.022', A1: '.22,.60,.80', A2: '.34,.56,.82', AD: '.003,.010,.016', GL: '0.,0.,0.', SKY: '1.' },
+  { SIG: '.085,.050,.042', KD: '.14,.075,.06', WCOL: '.012,.035,.06', KDZ: '.14,.075,.06', PCOL: '.55,.20,.05', KDF: '.012,.016,.02', SZ: '.045,.036,.032', A1: '.03,.10,.16', A2: '.03,.10,.16', AD: '.004,.010,.016', GL: '.55,.17,.035', SKY: '0.' },
+][HAB];
+
 const W_NOISE = /*wgsl*/`
 fn ss(a: f32, b: f32, x: f32) -> f32 { let t = clamp((x - a) / (b - a), 0., 1.); return t * t * (3. - 2. * t); }
 fn h31(p: vec3f) -> f32 { var q = fract(p * vec3f(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -191,11 +198,12 @@ const WK = array<vec3f, 10>(vec3f(1., 2., 1.), vec3f(-2., 1., .9), vec3f(3., 1.,
 // ---------------------------------------------------------------- shared scene code
 const S_G = /*wgsl*/`
 struct G { vp: mat4x4f, sm: mat4x4f, cam: vec4f, right: vec4f, up: vec4f, fwd: vec4f, sun: vec4f, res: vec4f, mis: vec4f };
-const SIG = vec3f(.058, .0235, .0195);
-const KD = vec3f(.056, .0245, .0170);
-const WCOL = vec3f(.16, .58, .90);
-const KDZ = vec3f(.034, .023, .018);
-const PCOL = vec3f(.58, .66, .98);
+const SIG = vec3f(${PAL.SIG});
+const KD = vec3f(${PAL.KD});
+const WCOL = vec3f(${PAL.WCOL});
+const KDZ = vec3f(${PAL.KDZ});
+const PCOL = vec3f(${PAL.PCOL});
+const HAB = ${HAB};
 const SUNC = vec3f(1.7, 1.6, 1.45);
 const TAU = 6.2831853;
 const LOW = ${LV > 1};
@@ -204,9 +212,9 @@ fn ss(a: f32, b: f32, x: f32) -> f32 { let t = clamp((x - a) / (b - a), 0., 1.);
 fn ign(p: vec2f) -> f32 { return fract(52.9829189 * fract(dot(p, vec2f(.06711056, .00583715)))); }
 fn hs(x: f32) -> f32 { return fract(sin(x * 127.1) * 43758.5453); }
 fn kd(z: f32) -> vec3f { return mix(KD, KDZ, z); }
-fn sg(z: f32) -> vec3f { return mix(SIG, vec3f(.034, .026, .022), z); }
+fn sg(z: f32) -> vec3f { return mix(SIG, vec3f(${PAL.SZ}), z); }
 fn fin(c: vec3f) -> vec4f { return vec4f(min(max(c, vec3f(0.)), vec3f(40.)), 1.); }
-const KDF = vec3f(.043, .045, .042);
+const KDF = vec3f(${PAL.KDF});
 fn fogIn(ro: vec3f, rd: vec3f, d: f32, z: f32, sun: vec3f) -> vec3f {
   let k = mix(KD, KDF, z);
   let a = sg(z) - k * rd.y;
@@ -258,7 +266,7 @@ fn sunE(y: f32, z: f32) -> vec3f { return SUNC * exp(kd(z) * (min(y, 0.) / g.sun
 fn vol(p: vec3f) -> vec4f { return textureSampleLevel(tV, sC, (p - vec3f(-192., -56., -192.)) / vec3f(384., 60., 384.), 0.); }
 fn amb(p: vec3f, n: vec3f, sky: f32, z: f32) -> vec3f {
   let up = n.y * .5 + .5;
-  return mix(vec3f(.22, .60, .80), vec3f(.34, .56, .82), z) * exp(kd(z) * min(p.y, 0.) * 1.2) * (.3 + .7 * sky) * (.24 + .76 * up * up) * 1.3 * (.55 + .45 * sat(-p.y / 30.)) + vec3f(.003, .010, .016);
+  return mix(vec3f(${PAL.A1}), vec3f(${PAL.A2}), z) * exp(kd(z) * min(p.y, 0.) * 1.2) * (.3 + .7 * sky) * (.24 + .76 * up * up) * 1.3 * (.55 + .45 * sat(-p.y / 30.)) + vec3f(${PAL.AD}) + vec3f(${PAL.GL}) * z * (.4 + .6 * up);
 }
 fn zone(p: vec3f) -> f32 { return mix(g.sun.w, textureSampleLevel(tM, sC, p.xz / 384. + .5, 0.).b, .2); }
 fn side(p: vec3f, n: vec3f, open: f32, z: f32) -> vec3f { return mix(WCOL, PCOL, z) * exp(kd(z) * min(p.y, 0.)) * open * (1. - abs(n.y)) * .7; }
@@ -332,7 +340,13 @@ fn tri(p: vec3f, n: vec3f, s: f32) -> TP {
       let mg = flt * sat(gm.r * 1.5 - .45 + (B.c - .5) * 1.6) * ss(.35, .6, A.h) * ss(-34., -40., i.wp.y);
       alb = mix(alb, vec3f(.20, .02, .12) * (.4 + .9 * B.h), mg * .8);
       flu = mg * .35;
-      alb = mix(alb, alb * vec3f(.85, .8, 1.4) + vec3f(.015, .0, .05), gm.b * .8);
+      alb = mix(alb, alb * vec3f(.85, .8, 1.4) + vec3f(.015, .0, .05), gm.b * .8 * f32(HAB == 0));
+      if (HAB == 1) {
+        // black basalt, rust and sulphur staining near the vents, orange glow on the hot chimney tops
+        alb = mix(alb * .45, vec3f(.022, .022, .028) * (.6 + 1.2 * hgt), .55);
+        alb = mix(alb, vec3f(.34, .17, .05) * (.35 + .9 * B.h), gm.b * .55 * ss(.3, .6, A.c + big * .3));
+        emi += vec3f(.9, .28, .05) * ss(-33., -27., i.wp.y) * gm.b * ss(.5, .9, A.h) * .5;
+      }
     }
   } else if (mat == 2) {
     // whale fluke: smooth pale stone with dark streaks running along its length
@@ -359,6 +373,7 @@ fn tri(p: vec3f, n: vec3f, s: f32) -> TP {
     alb *= (.4 + .8 * B.h) * (.5 + .9 * i.ao * i.ao);
     alb = mix(alb, vec3f(1., .75, .6), ss(.8, 1., i.ao) * .35);
     emi = alb * .01; flu = .75; gloss = .25; bump = 1.5;
+    if (HAB == 1) { alb = mix(vec3f(.80, .78, .70), vec3f(.85, .04, .03), ss(.62, .9, i.ao)); emi = vec3f(.05, .0, .0) * ss(.62, .9, i.ao); }
   }
   let rip = select(0., flt * gm.a * cos((i.wp.x * .8 + i.wp.z * .35) * 5. + A.c * 9.) * .65, mat == 0);
   let N = normalize(qrot(i.q, normalize(on + (A.n * .85 + B.n * .65 + C.n * .45 * ss(60., 12., dist) + F.n * .5 * fk) * bump + vec3f(.8, sgro, .35) * vec3f(rip, 1., rip))));
@@ -603,7 +618,7 @@ struct VO { @builtin(position) cp: vec4f, @location(0) wp: vec3f };
   let z = zone(i.wp);
   let R = reflect(V, n);
   let refl = fogIn(i.wp, R, 300., z, g.sun.xyz) * 1.15;
-  let c = mix(refl, sky, win);
+  let c = mix(refl, sky * ${PAL.SKY}, win);
   return fin(fog(c, i.wp, z));
 }
 // behind everything: where no terrain is drawn (it stops at ~240 m) the water looks as it does at that distance
