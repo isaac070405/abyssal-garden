@@ -3,7 +3,7 @@
 // ============================================================================
 
 // designed rock masses: ax, az, bx, bz, radius, top, overhang, waist
-const MESAS = [
+const K_MESAS = [
   [-37, -42, -33, -22, 9, -7, 3.5, 2], [-29, -15, -33, 5, 12, -14, 3, 2], [-36, 11, -30, 27, 9, -5, 4, 2],   // west wall of the main canyon
   [30, -45, 35, -27, 9, -9, 4, 2], [37, -20, 31, -3, 11, -16, 3, 2], [32, 5, 35, 9, 7, -8, 4, 2],          // east wall
   [19, -15, 19, -15, 4.4, -6, 2, 1.5],   // pillar with window
@@ -18,25 +18,98 @@ const MESAS = [
   [-16, 122, 34, 122, 9, -27, 3, 2],     // grotto far wall
 ];
 // vertical ring arches: cx, cy, cz, yaw, major radius, minor radius, y squash
-const ARCHES = [
+const K_ARCHES = [
   [-23, -9.5, -16, 0.3, 4.2, 1.4, 1.2],
   [0, -45, -34, 1.57, 14, 2.7, 1.2],
   [-40, -45, 44, 1.57, 10, 2.2, 1.3],
 ];
 // carved tunnels: ax, ay, az, radius, bx, by, bz
-const HOLES = [
+const K_HOLES = [
   [19, -21, -23, 2.5, 19, -21, -7],
   [9, -37, 108, 4.2, 9, -34, 136],
 ];
 // regions kept free of random mesas: ax, az, bx, bz, radius, softness
-const CLEARS = [
+const K_CLEARS = [
   [0, -45, 0, 35, 22, 10], [0, -86, 0, -86, 46, 12], [42, 24, 74, 6, 22, 10], [72, -26, 72, -26, 26, 10],
   [-60, -36, -60, 36, 13, 8], [-60, 42, -18, 46, 12, 8], [4, 58, 8, 100, 24, 10], [-34, -74, -56, -46, 11, 8],
 ];
-const PURPLE = [6, 84];
-const zoneP = (x, z) => sstep(44, 26, hypot(x - PURPLE[0], z - PURPLE[1]));
-const MAGENTA = [[14, 6, 13], [-4, 20, 9], [6, 84, 30], [-58, 8, 10], [50, 30, 12], [8, -70, 10], [-12, -98, 9], [-36, 44, 9], [-46, -60, 9], [24, 42, 8], [-56, 26, 9], [-44, 38, 8], [-10, 44, 8], [12, 24, 8], [-50, -45, 8]];
+// ---------------------------------------------------------------- habitats
+// Each habitat is the world data below: rock masses, arches, tunnels, regions kept free of random mesas, glow / colour
+// zones (x, z, size), the six viewpoints (x, height above the floor, z, look-at x, y, z) and the 60 s camera path.
+const K_ZONES = [[6, 84]];
+const K_POSES = [
+  [10, 1.3, 7, -9, -31, -10],
+  [50, 1.3, 34, 58, -23, 8],
+  [-26, 2.2, -100, 0, -9, -108],
+  [-55, 1.5, -18, -60, -30, 8],
+  [10, 1.2, -62, 6, -22, -90],
+  [3, 1.6, 62, 1, -28, 100],
+];
+const K_FLY = new Float32Array([
+  10, -42.2, 7, -9, -31, -10,
+  7.5, -41.8, 5.5, -10, -31, -12,
+  9, -40.5, 18, 17, -37, 42,
+  22, -39.2, 40, 48, -36, 45,
+  38, -39.2, 46, 57, -27, 18,
+  50, -40.4, 35, 58, -24, 8,
+  55, -39, 20, 60, -18, -10,
+  58, -34, -12, 40, -26, -60,
+  50, -30, -44, 10, -26, -80,
+  30, -30, -70, 4, -28, -90,
+  12, -38.5, -62, 6, -27, -90,
+  -4, -36.5, -70, 0, -14, -100,
+  -16, -37, -84, 0, -22, -108,
+  -29, -38, -90, -44, -34, -60,
+  -41, -38, -70, -56, -34, -40,
+  -53, -38, -50, -60, -34, -20,
+  -58, -38, -28, -60, -32, 0,
+  -57, -38, -10, -60, -30, 16,
+  -60, -38, 10, -50, -36, 40,
+  -52, -37, 36, -20, -35, 44,
+  -22, -38, 43, 4, -38, 52,
+  -6, -39.2, 44.5, 4, -37, 70,
+  3, -40.6, 53, 3, -35, 84,
+  3, -41.5, 62, 1, -30, 100,
+  4, -39, 76, 3, -22, 100,
+]);
+
+// 1: deep sea thermal vent. Black smoker chimneys (x, z, radius, top) in three fields on a basalt plain.
+const VENT_CHIMNEYS = [
+  [0, 0, 2.4, -24], [5, -3, 1.6, -28], [-4, 3, 1.8, -27], [3, 6, 1.3, -31], [-6, -5, 1.5, -29], [9, 3, 1.2, -33], [-9, 2, 1.1, -34], [1, -9, 1.7, -26.5], [-2, 9, 1.4, -30],
+  [30, -35, 2.8, -22], [34, -31, 1.5, -29], [27, -39, 1.7, -28], [33, -39, 1.2, -32],
+  [-38, 28, 2.2, -25], [-34, 32, 1.4, -30], [-42, 31, 1.6, -29],
+];
+const VENT_FLY = []; // a loop round the main field, then out to the other two
+{
+  const pts = [[24, -6, 0.3], [18, 14, 0.2], [0, 22, 0.2], [-18, 12, 0.3], [-22, -6, 0.3], [-10, -22, 0.2], [10, -22, 0.3], [24, -12, 0.3]];
+  for (const q of pts) VENT_FLY.push(q[0], -40.5, q[1], 0, -33, 0);
+}
+const HABS = [
+  { MESAS: K_MESAS, ARCHES: K_ARCHES, HOLES: K_HOLES, CLEARS: K_CLEARS, ZONES: K_ZONES, POSES: K_POSES, FLY: K_FLY },
+  {
+    MESAS: VENT_CHIMNEYS.map((c) => [c[0], c[1], c[0], c[1], c[2], c[3], 0, 0]),
+    ARCHES: [[-22, -40, -30, 0.6, 6, 1.8, 1.2]],
+    HOLES: [],
+    CLEARS: [[0, 0, 0, 0, 75, 14]],
+    ZONES: [[0, 0, 0.55], [30, -35, 0.5], [-38, 28, 0.5]],
+    POSES: [
+      [14, 2.0, 12, 0, -33, 0],
+      [-12, 3.0, -14, 0, -30, 0],
+      [38, 2.5, -22, 30, -33, -35],
+      [-28, 2.2, 20, -38, -33, 28],
+      [4, 1.5, 8, 0, -27, 0],
+      [-20, 6.0, -40, 0, -36, 0],
+    ],
+    FLY: new Float32Array(VENT_FLY),
+  },
+];
+const HB = HABS[HAB];
+const MESAS = HB.MESAS, ARCHES = HB.ARCHES, HOLES = HB.HOLES, CLEARS = HB.CLEARS, ZONES = HB.ZONES;
+// 0..1 inside a glow / colour zone (the purple grotto, or round a vent field): x, z, size
+const zoneP = (x, z) => { let m = 0; for (const p of ZONES) { const k = p[2] || 1; m = max(m, sstep(44 * k, 26 * k, hypot(x - p[0], z - p[1]))); } return m; };
+const MAGENTA = HAB ? [] : [[14, 6, 13], [-4, 20, 9], [6, 84, 30], [-58, 8, 10], [50, 30, 12], [8, -70, 10], [-12, -98, 9], [-36, 44, 9], [-46, -60, 9], [24, 42, 8], [-56, 26, 9], [-44, 38, 8], [-10, 44, 8], [12, 24, 8], [-50, -45, 8]];
 const magAt = (x, z) => {
+  if (HAB) return 0;
   let m = sstep(0.54, 0.66, fbm(x * 0.03, 7, z * 0.03, 3)) * 0.9;
   for (const p of MAGENTA) m = max(m, sstep(p[2], p[2] * 0.45, hypot(x - p[0], z - p[1])));
   return m * sstep(0.3, 0.55, fbm(x * 0.17, 1, z * 0.17, 2) + m * 0.25);
@@ -175,7 +248,7 @@ function makeWorld(D, T, flyPts, POSES) {
     column(x, y - 0.3, z, min(f[i + 1] - rr(0.8, 5), force ? rr(30, 42) : rr(15, 40)), kind, dens);
   };
   // hand-placed columns framing the viewpoints: x, z, kind, density
-  for (const p of [[...rel(0, 11, -8.5), 0], [...rel(0, 16, -10.5), 0], [...rel(0, 21, -9), 0], [...rel(0, 9, 7), 0], [...rel(0, 14, 9.5), 0], [...rel(0, 19, 8), 0], [...rel(0, 26, 6), 0],
+  for (const p of HAB ? [] : [[...rel(0, 11, -8.5), 0], [...rel(0, 16, -10.5), 0], [...rel(0, 21, -9), 0], [...rel(0, 9, 7), 0], [...rel(0, 14, 9.5), 0], [...rel(0, 19, 8), 0], [...rel(0, 26, 6), 0],
     [...rel(5, 6.5, 5.2), 1], [...rel(5, 12, 7), 1], [...rel(5, 15, -8), 0], [...rel(5, 22, -5), 1], [...rel(3, 12, -5.5), 0], [...rel(3, 16, 5.5), 0], [...rel(3, 20, -4.5), 0], [...rel(3, 25, 6), 0], [...rel(3, 13, 8), 0], [...rel(3, 30, -7), 0], [24, 62, 1], [-6, 96, 1], [20, 96, 2], [-10, 70, 0], [16, 52, 1],
     [...rel(4, 15, -9), 0, 1.2], [...rel(4, 19, -13), 0, 1.2], [...rel(4, 23, -8.5), 0, 1.2], [...rel(4, 25, -15), 0, 1.2],
     [...rel(4, 25, 0.5), 2, 1.2], [...rel(4, 27, -3), 2, 1.2], [...rel(4, 28, 3.5), 2, 1.2], [...rel(4, 31, 0), 0, 1.3], [...rel(4, 33, -5), 0, 1.3], [...rel(4, 33, 5), 0, 1.3], [...rel(4, 21, 9), 0, 1.2], [...rel(4, 27, 11), 0, 1.2],
@@ -183,7 +256,7 @@ function makeWorld(D, T, flyPts, POSES) {
     [...rel(2, 13.5, 6.5), 0, 1.3], [...rel(2, 14.5, -7), 0, 1.3], [...rel(2, 6.5, 6.5), 0, 1.3], [...rel(2, 9, -8), 2, 1.3]]) tryColumn(p[0], p[1], p[2], true, p[3]);
   // random columns across the world
   rseed(2);
-  for (let i = 0; i < 15000; i++) {
+  for (let i = 0; i < (HAB ? 0 : 15000); i++) {
     const a = rnd() * TAU, r = sqrt(rnd()) * 170, x = cos(a) * r, z = sin(a) * r;
     if (rnd() < kelpDens(x, z)) tryColumn(x, z, zoneP(x, z) > 0.5 && rnd() < 0.5 ? 1 : rnd() < 0.03 ? 2 : 0);
   }
@@ -198,7 +271,7 @@ function makeWorld(D, T, flyPts, POSES) {
   const HOT = [[0, 5, 30], [42, 30, 24], [6, 82, 34], [-58, 10, 24], [4, -88, 30], [-36, 44, 18], [-46, -60, 20]];
   const hot = (x, z) => { let h = 0.4; for (const p of HOT) h = max(h, sstep(p[2], p[2] * 0.4, hypot(x - p[0], z - p[1]))); return h; };
   rseed(3);
-  for (let i = 0; i < 40000; i++) {
+  for (let i = 0; i < (HAB ? 0 : 40000); i++) {
     const k = pickV(), x = T.wp[k], y = T.wp[k + 1], z = T.wp[k + 2], ny = T.wn[k + 1];
     if (hypot(x, z) > 172 || y > -6) continue;
     const h = hot(x, z), zp = zoneP(x, z), u = rnd();
@@ -226,7 +299,7 @@ function makeWorld(D, T, flyPts, POSES) {
     if (rnd() < 0.3) glint(x, y + rr(0.08, 0.22), z, 0, rnd(), 0.82 + rnd() * 0.18, rr(0.01, 0.02), 0);
   }
   rseed(5);
-  for (let i = 0; i < 620000; i++) {
+  for (let i = 0; i < (HAB ? 0 : 620000); i++) {
     const k = pickV(), ny = T.wn[k + 1];
     if (ny < 0.72) continue;
     const x = T.wp[k] + rr(-0.45, 0.45), z = T.wp[k + 2] + rr(-0.45, 0.45), y = T.wp[k + 1];
@@ -241,7 +314,7 @@ function makeWorld(D, T, flyPts, POSES) {
   const ZS = [[-58, 8, 30, 1], [0, 0, 30, 0.7], [6, 84, 36, 0.9], [4, -88, 22, 0.6], [44, 20, 24, 0.5]];
   const zw = (x, z) => { let h = 0.45; for (const p of ZS) h = max(h, p[3] * sstep(p[2], p[2] * 0.4, hypot(x - p[0], z - p[1]))); return h; };
   rseed(6);
-  for (let i = 0; i < 13000; i++) {
+  for (let i = 0; i < (HAB ? 0 : 13000); i++) {
     const k = pickV(), x = T.wp[k], y = T.wp[k + 1], z = T.wp[k + 2];
     if (hypot(x, z) > 170 || y > -8 || T.wn[k + 1] < -0.15 || rnd() > zw(x, z) || nearFly(x, y, z, 3)) continue;
     const n0 = [T.wn[k], T.wn[k + 1], T.wn[k + 2]], [t1, t2] = tangent(n0), coral = T.wn[k + 1] > 0.85 || rnd() < 0.35, cnt = coral ? 2 + rnd() * 5 | 0 : 3 + rnd() * 9 | 0, sd = rnd();
@@ -258,7 +331,7 @@ function makeWorld(D, T, flyPts, POSES) {
 
   // dense sponge / coral gardens: x, z, radius, count
   rseed(7);
-  for (const g of [[-68, -6, 9, 260], [-66, 6, 7, 160], [16, 72, 7, 200], [-6, 74, 6, 120], [-13, -2, 6, 80], [8, -88, 8, 160], [44, 12, 7, 120], [-62, 22, 6, 140], [-47, 40, 6, 140], [-30, 47, 6, 120], [-12, 48, 5, 100], [14, 28, 6, 140], [28, 45, 6, 120], [-36, -76, 6, 130], [-49, -58, 6, 130], [-58, -38, 6, 120]]) {
+  for (const g of HAB ? [] : [[-68, -6, 9, 260], [-66, 6, 7, 160], [16, 72, 7, 200], [-6, 74, 6, 120], [-13, -2, 6, 80], [8, -88, 8, 160], [44, 12, 7, 120], [-62, 22, 6, 140], [-47, 40, 6, 140], [-30, 47, 6, 120], [-12, 48, 5, 100], [14, 28, 6, 140], [28, 45, 6, 120], [-36, -76, 6, 130], [-49, -58, 6, 130], [-58, -38, 6, 120]]) {
     let made = 0;
     for (let i = 0; i < 400000 && made < g[3]; i++) {
       const k = pickV(), x = T.wp[k], y = T.wp[k + 1], z = T.wp[k + 2];
@@ -273,7 +346,7 @@ function makeWorld(D, T, flyPts, POSES) {
   const BOULD = [[-11, -11, -105, 14, 5], [-56, -19, -18, 18, 6], [10, -13, -88, 22, 7], [24, -15, -24, 22, 7], [-18, -12, 4, 14, 6], [30, -14, 30, 16, 6], [36, -12, -70, 22, 8], [-30, -13, -84, 16, 7], [-58, -14, 0, 14, 6], [19, -13, 98, 18, 6], [62, -9, 34, 14, 6]];
   rseed(8);
   for (let i = 0; i < 9; i++) { const a = rnd() * TAU, r = rr(60, 150); BOULD.push([cos(a) * r, rr(-20, -9), sin(a) * r, 10 + rnd() * 12 | 0, rr(5, 9)]); }
-  for (const b of BOULD) for (let i = 0; i < b[3]; i++) {
+  for (const b of HAB ? [] : BOULD) for (let i = 0; i < b[3]; i++) {
     const sc = rnd() < 0.12 ? rr(1.8, 3.2) : rr(0.35, 1.5);
     const x = b[0] + rr(-1, 1) * b[4], y = b[1] + rr(-1, 1) * b[4] * 0.6, z = b[2] + rr(-1, 1) * b[4];
     if (Dw(x, y, z) > -sc) continue;
@@ -304,15 +377,15 @@ function makeWorld(D, T, flyPts, POSES) {
   }
   // --- set pieces
   const gy = (x, z) => { const f = floorsAt(x, z); return f.length ? f[f.length - 2] : -45; };
-  solid(10, -5, gy(-5, -4) - 0.6, -4, 1, qMul(qAxis(0, 1, 0, 1.2), qMul(qAxis(0, 0, 1, 0.16), qAxis(1, 0, 0, -0.3))), 2, 0.3, 1, 0);          // whale fluke
-  solid(11, 59.5, -23, 6, 1, qMul(qAxis(0, 1, 0, -PI / 2), qMul(qAxis(0, 0, 1, -0.1), qAxis(1, 0, 0, 0.32))), 3, 0.5, 1, 0); // ship hull
+  if (!HAB) solid(10, -5, gy(-5, -4) - 0.6, -4, 1, qMul(qAxis(0, 1, 0, 1.2), qMul(qAxis(0, 0, 1, 0.16), qAxis(1, 0, 0, -0.3))), 2, 0.3, 1, 0);          // whale fluke
+  if (!HAB) solid(11, 59.5, -23, 6, 1, qMul(qAxis(0, 1, 0, -PI / 2), qMul(qAxis(0, 0, 1, -0.1), qAxis(1, 0, 0, 0.32))), 3, 0.5, 1, 0); // ship hull
   // barrel sponges in front of viewpoint 4, small sponges around the fluke base
   rseed(12);
-  for (const b of [[7, 3.2, 1.3, 4], [8.4, 4.6, 1.0, 6], [9.6, 2.6, 1.5, 4], [11, 5, 1.1, 5], [8, -3.6, 1.2, 4], [12.5, 2, 1.2, 6], [9, 3.9, 0.8, 4]]) { const p = rel(3, b[0], b[1]), c = POSES[3]; let ux = (c[0] - p[0]) * 0.07, uz = (c[2] - p[1]) * 0.07; const l = hypot(ux, 1, uz); solid(b[3], p[0], gy(p[0], p[1]) - 0.1, p[1], b[2], qFromY(ux / l, 1 / l, uz / l), 4, rnd(), 1, 0); }
-  for (let i = 0; i < 9; i++) { const a = rnd() * TAU; const x = -5 + cos(a) * rr(1.2, 2.6), z = -4 + sin(a) * rr(1.5, 4); solid(6, x, gy(x, z) + 0.05, z, rr(0.4, 0.9), qAxis(0, 1, 0, rnd() * 6), 4, rnd(), 1, 0); }
+  for (const b of HAB ? [] : [[7, 3.2, 1.3, 4], [8.4, 4.6, 1.0, 6], [9.6, 2.6, 1.5, 4], [11, 5, 1.1, 5], [8, -3.6, 1.2, 4], [12.5, 2, 1.2, 6], [9, 3.9, 0.8, 4]]) { const p = rel(3, b[0], b[1]), c = POSES[3]; let ux = (c[0] - p[0]) * 0.07, uz = (c[2] - p[1]) * 0.07; const l = hypot(ux, 1, uz); solid(b[3], p[0], gy(p[0], p[1]) - 0.1, p[1], b[2], qFromY(ux / l, 1 / l, uz / l), 4, rnd(), 1, 0); }
+  for (let i = 0; i < (HAB ? 0 : 9); i++) { const a = rnd() * TAU; const x = -5 + cos(a) * rr(1.2, 2.6), z = -4 + sin(a) * rr(1.5, 4); solid(6, x, gy(x, z) + 0.05, z, rr(0.4, 0.9), qAxis(0, 1, 0, rnd() * 6), 4, rnd(), 1, 0); }
 
   // --- bubbles
-  const VENTS = [[4, -44, -3], [4.5, -44, -3.5], [-1, -44, 2], [2, -44, -1], [5.5, -44, -7], [3, -44, -9], [6, -44, -90], [8, -44, -84], [4, -44, -93], [-9, -44, 3], [5, -35, -86], [9, -37, -92], [40, -44, 20], [-56, -44, 12], [10, -44, 80], [-2, -44, 30], [0, -44, -30], [12, -44, 2], [6, -44, -2], [46, -44, 30], [-20, -44, -103], [-52, -44, -12], [4, -44, 70], [9, -44, -74], [4, -44, -78], [14, -44, 26], [26, -44, 40], [-45, -44, -64], [-55, -44, -40], [-58, -44, 22], [-40, -44, 40], [-14, -44, 45], [-1, -44, -9], [-7, -44, -6]];
+  const VENTS = HAB ? [] : [[4, -44, -3], [4.5, -44, -3.5], [-1, -44, 2], [2, -44, -1], [5.5, -44, -7], [3, -44, -9], [6, -44, -90], [8, -44, -84], [4, -44, -93], [-9, -44, 3], [5, -35, -86], [9, -37, -92], [40, -44, 20], [-56, -44, 12], [10, -44, 80], [-2, -44, 30], [0, -44, -30], [12, -44, 2], [6, -44, -2], [46, -44, 30], [-20, -44, -103], [-52, -44, -12], [4, -44, 70], [9, -44, -74], [4, -44, -78], [14, -44, 26], [26, -44, 40], [-45, -44, -64], [-55, -44, -40], [-58, -44, 22], [-40, -44, 40], [-14, -44, 45], [-1, -44, -9], [-7, -44, -6]];
   rseed(13);
   for (const s of spots) if (rnd() < 0.28) VENTS.push(s);
   for (const v of VENTS) {
@@ -320,6 +393,26 @@ function makeWorld(D, T, flyPts, POSES) {
     for (let i = 0; i < n; i++) {
       const sz = rnd() < 0.24 ? rr(0.1, 0.3) : rr(0.025, 0.08);
       bubbles.push(v[0] + rr(-0.3, 0.3), y0, v[2] + rr(-0.3, 0.3), sz, rnd(), rr(1.1, 2.4) * (0.6 + sz * 3), -y0 - 0.2, rr(0.05, 0.16));
+    }
+  }
+
+  // --- thermal vent field: tube worm colonies round every chimney, a plume of smoke from its top
+  if (HAB === 1) {
+    rseed(20);
+    for (const c of VENT_CHIMNEYS) {
+      const R = 5 + c[2] * 2, want = round(c[2] * 55);
+      let made = 0;
+      for (let i = 0; i < 60000 && made < want; i++) {
+        const k = pickV(), x = T.wp[k], y = T.wp[k + 1], z = T.wp[k + 2];
+        if (hypot(x - c[0], z - c[1]) > R || hypot(x - c[0], z - c[1]) < c[2] + 0.4 || y > c[3] - 3 || T.wn[k + 1] < 0.15) continue;
+        made++;
+        const nx = T.wn[k], ny = T.wn[k + 1] + 0.9, nz = T.wn[k + 2], l = hypot(nx, ny, nz), sc = rr(0.7, 1.7);
+        solid(9, x - nx / l * 0.1 * sc, y - ny / l * 0.1 * sc, z - nz / l * 0.1 * sc, sc, qMul(qFromY(nx / l, ny / l, nz / l), qAxis(0, 1, 0, rnd() * TAU)), 5, rnd(), 1, 0);
+      }
+      for (let i = 0; i < 130; i++) { // smoke: rises 14 m and thins out
+        const sz = rnd() < 0.3 ? rr(0.12, 0.35) : rr(0.05, 0.14);
+        bubbles.push(c[0] + rr(-0.5, 0.5) * c[2] * 0.5, c[3] - 0.3, c[1] + rr(-0.5, 0.5) * c[2] * 0.5, sz, rnd(), rr(0.5, 1.2), 14, rr(0.05, 0.16));
+      }
     }
   }
 
@@ -366,11 +459,11 @@ function makeWorld(D, T, flyPts, POSES) {
   // --- fish schools + mantas
   const fish = [];
   rseed(14);
-  const SCH = [[-2, -36, -10, 15, 520, 0.3, 1, 0.945], [8, -30, -70, 22, 420, 0.32, -1], [48, -30, 14, 18, 360, 0.3, 1], [-58, -30, -8, 11, 420, 0.28, -1, 0.3], [8, -36, 84, 16, 320, 0.28, 1],
+  const SCH = HAB ? [[0, -36, 0, 9, 160, 0.25, 1], [30, -34, -35, 8, 120, 0.25, -1]] : [[-2, -36, -10, 15, 520, 0.3, 1, 0.945], [8, -30, -70, 22, 420, 0.32, -1], [48, -30, 14, 18, 360, 0.3, 1], [-58, -30, -8, 11, 420, 0.28, -1, 0.3], [8, -36, 84, 16, 320, 0.28, 1],
     [-90, -28, -70, 25, 300, 0.3, 1], [95, -30, 70, 25, 300, 0.3, -1], [0, -22, 20, 30, 380, 0.34, -1], [-30, -30, -100, 18, 300, 0.3, 1], [16, -36, 30, 12, 300, 0.3, 1], [-48, -34, -58, 12, 300, 0.3, -1], [-45, -35, 38, 14, 320, 0.3, 1]];
   for (const s of SCH) { const ss = s[7] === undefined ? rnd() : s[7]; for (let i = 0; i < s[4]; i++) fish.push(s[0], s[1], s[2], s[3], rnd(), s[6] * 1.9 / s[3], s[5], ss); }
   const mantas = [];
-  for (const m of [[1, -28, 3.5, 14, 3.012, 0.085, 3.6, 0.1], [49, -31, 24.5, 5, 0.029, -0.08, 3.7, 0.4], [0, -14, -80, 34, 0.3, 0.06, 5.2, 0.7], [-50, -18, 20, 26, 5, -0.075, 3.8, 0.55], [10, -16, 86, 26, 2.2, 0.07, 4.4, 0.85], [20, -11, -20, 46, 4.2, -0.045, 5.6, 0.25]]) mantas.push(...m);
+  for (const m of HAB ? [] : [[1, -28, 3.5, 14, 3.012, 0.085, 3.6, 0.1], [49, -31, 24.5, 5, 0.029, -0.08, 3.7, 0.4], [0, -14, -80, 34, 0.3, 0.06, 5.2, 0.7], [-50, -18, 20, 26, 5, -0.075, 3.8, 0.55], [10, -16, 86, 26, 2.2, 0.07, 4.4, 0.85], [20, -11, -20, 46, 4.2, -0.045, 5.6, 0.25]]) mantas.push(...m);
 
   // --- drifting particles
   const snow = new Float32Array(9000 * 4);
